@@ -93,6 +93,13 @@
           </svg>
         </button>
         
+        <button class="action-btn" @click.stop="$emit('history', todo.id)" title="查看历史">
+          <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+            <polyline points="12,6 12,12 16,14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        
         <el-dropdown trigger="click" @command="handleStatusChange">
           <button class="action-btn" title="更改状态">
             <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
@@ -137,6 +144,9 @@
             <el-dropdown-item @click="$emit('edit', todo)">
               <el-icon><Edit /></el-icon> 编辑
             </el-dropdown-item>
+            <el-dropdown-item @click="$emit('history', todo.id)">
+              <el-icon><Clock /></el-icon> 查看历史
+            </el-dropdown-item>
             <el-dropdown-item divided>
               <span class="dropdown-label">更改状态</span>
             </el-dropdown-item>
@@ -161,7 +171,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Edit, Delete } from '@element-plus/icons-vue'
+import { Edit, Delete, Clock } from '@element-plus/icons-vue'
 import { useTodoStore } from '@/stores/todo'
 import { useTagStore } from '@/stores/tag'
 import dayjs from 'dayjs'
@@ -170,7 +180,7 @@ const props = defineProps({
   todo: { type: Object, required: true }
 })
 
-const emit = defineEmits(['status-change', 'edit', 'delete'])
+const emit = defineEmits(['status-change', 'edit', 'delete', 'history'])
 
 const todoStore = useTodoStore()
 const tagStore = useTagStore()

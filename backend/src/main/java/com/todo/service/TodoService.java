@@ -53,7 +53,13 @@ public class TodoService {
         Page<Todo> todoPage;
         
         if (status != null && !status.isEmpty()) {
-            todoPage = todoRepository.findByUserIdAndDeletedAndStatus(userId, false, status, pageable);
+            if ("INCOMPLETE".equals(status)) {
+                // 未完成 = 未开始 + 进行中
+                todoPage = todoRepository.findByUserIdAndDeletedAndStatusIn(userId, false, 
+                        List.of("NOT_STARTED", "IN_PROGRESS"), pageable);
+            } else {
+                todoPage = todoRepository.findByUserIdAndDeletedAndStatus(userId, false, status, pageable);
+            }
         } else if (priority != null && !priority.isEmpty()) {
             todoPage = todoRepository.findByUserIdAndDeletedAndPriority(userId, false, priority, pageable);
         } else if (tagId != null && !tagId.isEmpty()) {
@@ -239,6 +245,23 @@ public class TodoService {
         Page<Todo> trashPage = todoRepository.findByUserIdAndDeleted(userId, true, pageable);
         todoRepository.deleteAll(trashPage.getContent());
         log.info("清空回收站: userId={}, count={}", userId, trashPage.getTotalElements());
+    }
+    
+    /**
+     * 批量恢复回收站
+     */
+    public void restoreAllTrash(String userId) {
+        Pageable pageable = PageRequest.of(0, 1000);
+        Page<Todo> trashPage = todoRepository.findByUserIdAndDeleted(userId, true, pageable);
+        List<Todo> todos = trashPage.getContent();
+        LocalDateTime now = LocalDateTime.now();
+        for (Todo todo : todos) {
+            todo.setDeleted(false);
+            todo.setDeletedAt(null);
+            todo.setUpdatedAt(now);
+        }
+        todoRepository.saveAll(todos);
+        log.info("批量恢复回收站: userId={}, count={}", userId, todos.size());
     }
     
     /**

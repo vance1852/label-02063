@@ -151,7 +151,7 @@ public class DailySummaryService {
     }
     
     /**
-     * 获取小计列表（只返回有小结内容的记录）
+     * 获取小计列表（实时计算统计数据）
      */
     public List<DailySummary> getSummaries(String userId, LocalDate startDate, LocalDate endDate) {
         // 限制最多查询31天
@@ -160,18 +160,54 @@ public class DailySummaryService {
             throw new BusinessException("查询范围不能超过31天");
         }
         
-        // 扩大查询范围以解决时区问题
+        // 获取已保存的小结
         List<DailySummary> existingSummaries = summaryRepository
-                .findByUserIdAndSummaryDateBetweenOrderBySummaryDateAsc(userId, startDate.minusDays(1), endDate.plusDays(1));
+                .findByUserIdAndSummaryDateBetweenOrderBySummaryDateAsc(userId, startDate, endDate);
         
-        final LocalDate finalStartDate = startDate;
-        final LocalDate finalEndDate = endDate;
-        // 只返回有小结内容或有待办数据的记录
-        return existingSummaries.stream()
-                .filter(s -> !s.getSummaryDate().isBefore(finalStartDate) && !s.getSummaryDate().isAfter(finalEndDate))
-                .filter(s -> (s.getSummary() != null && !s.getSummary().isEmpty()) || 
-                            (s.getTotalCount() != null && s.getTotalCount() > 0))
-                .collect(Collectors.toList());
+        List<DailySummary> result = new ArrayList<>();
+        
+        // 遍历日期范围，实时计算每天的统计数据
+        LocalDate current = startDate;
+        while (!current.isAfter(endDate)) {
+            final LocalDate date = current;
+            LocalDateTime startOfDay = date.atStartOfDay();
+            LocalDateTime endOfDay = date.atTime(LocalTime.MAX);
+            
+            // 实时计算统计数据
+            long total = todoRepository.countByUserIdAndDeletedAndCreatedAtBetween(
+                    userId, false, startOfDay, endOfDay);
+            long completed = todoRepository.countByUserIdAndDeletedAndStatusAndCreatedAtBetween(
+                    userId, false, "COMPLETED", startOfDay, endOfDay);
+            
+            // 查找已保存的小结
+            DailySummary existing = existingSummaries.stream()
+                    .filter(s -> s.getSummaryDate().equals(date))
+                    .findFirst()
+                    .orElse(null);
+            
+            // 只返回有小结内容或有待办数据的记录
+            if ((existing != null && existing.getSummary() != null && !existing.getSummary().isEmpty()) || total > 0) {
+                DailySummary summary;
+                if (existing != null) {
+                    // 使用已保存的小结，保留所有字段
+                    summary = existing;
+                } else {
+                    // 创建新的小结对象
+                    summary = new DailySummary();
+                    summary.setUserId(userId);
+                    summary.setSummaryDate(date);
+                }
+                // 更新实时计算的统计数据
+                summary.setTotalCount((int) total);
+                summary.setCompletedCount((int) completed);
+                summary.setCompletionRate(total > 0 ? Math.round(completed * 100.0 / total * 100) / 100.0 : 0.0);
+                result.add(summary);
+            }
+            
+            current = current.plusDays(1);
+        }
+        
+        return result;
     }
     
     /**

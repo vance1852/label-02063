@@ -1,6 +1,6 @@
 package com.todo.exception;
 
-import com.todo.dto.ApiResponse;
+import com.todo.common.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
@@ -24,9 +24,9 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BusinessException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiResponse<Void> handleBusinessException(BusinessException e) {
+    public Result<Void> handleBusinessException(BusinessException e) {
         log.warn("业务异常: {}", e.getMessage());
-        return ApiResponse.error(e.getCode(), e.getMessage());
+        return Result.error(e.getCode(), e.getMessage());
     }
     
     /**
@@ -34,12 +34,12 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiResponse<Void> handleValidationException(MethodArgumentNotValidException e) {
+    public Result<Void> handleValidationException(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
         log.warn("参数校验失败: {}", message);
-        return ApiResponse.error(400, message);
+        return Result.error(400, message);
     }
     
     /**
@@ -47,12 +47,12 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(BindException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiResponse<Void> handleBindException(BindException e) {
+    public Result<Void> handleBindException(BindException e) {
         String message = e.getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
         log.warn("参数绑定失败: {}", message);
-        return ApiResponse.error(400, message);
+        return Result.error(400, message);
     }
     
     /**
@@ -60,9 +60,9 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(UnauthorizedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ApiResponse<Void> handleUnauthorizedException(UnauthorizedException e) {
+    public Result<Void> handleUnauthorizedException(UnauthorizedException e) {
         log.warn("未授权访问: {}", e.getMessage());
-        return ApiResponse.error(401, e.getMessage());
+        return Result.error(401, e.getMessage());
     }
     
     /**
@@ -70,8 +70,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ApiResponse<Void> handleException(Exception e) {
+    public Result<Void> handleException(Exception e) {
         log.error("系统异常", e);
-        return ApiResponse.error(500, "系统内部错误，请稍后重试");
+        return Result.error(500, "系统内部错误，请稍后重试");
     }
 }

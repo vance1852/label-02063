@@ -116,6 +116,14 @@ public class TodoController {
         return Result.success();
     }
     
+    @Operation(summary = "批量恢复回收站")
+    @PutMapping("/trash/restore-all")
+    public Result<Void> restoreAllTrash(HttpServletRequest request) {
+        String userId = (String) request.getAttribute(AuthInterceptor.USER_ID_ATTR);
+        todoService.restoreAllTrash(userId);
+        return Result.success();
+    }
+    
     @Operation(summary = "获取状态历史")
     @GetMapping("/{id}/history")
     public Result<List<TodoHistory>> getHistory(HttpServletRequest request, @PathVariable String id) {

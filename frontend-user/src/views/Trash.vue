@@ -6,6 +6,9 @@
         <span class="tip">删除的待办将在7天后自动清除</span>
       </div>
       <div class="toolbar-right">
+        <el-button type="primary" :icon="RefreshRight" @click="handleRestoreAll" :disabled="!todos.length" class="restore-all-btn">
+          <span class="btn-text">全部恢复</span>
+        </el-button>
         <el-button type="danger" :icon="Delete" @click="handleClearAll" :disabled="!todos.length" class="clear-btn">
           <span class="btn-text">清空回收站</span>
         </el-button>
@@ -70,7 +73,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Clock, RefreshRight, Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import { getTrash, restoreTodo, permanentDeleteTodo, clearTrash } from '@/api/todo'
+import { getTrash, restoreTodo, permanentDeleteTodo, clearTrash, restoreAllTrash } from '@/api/todo'
 
 const todos = ref([])
 const total = ref(0)
@@ -102,6 +105,13 @@ const fetchData = async () => {
 const handleRestore = async (id) => {
   await restoreTodo(id)
   ElMessage.success('恢复成功')
+  fetchData()
+}
+
+const handleRestoreAll = async () => {
+  await ElMessageBox.confirm('确定要恢复回收站中的所有待办吗？', '提示', { type: 'info' })
+  await restoreAllTrash()
+  ElMessage.success('已全部恢复')
   fetchData()
 }
 
@@ -241,7 +251,10 @@ onUnmounted(() => {
 
 /* 平板适配 */
 @media (max-width: 768px) {
-  .card { padding: 16px; }
+  .card { 
+    padding: 16px;
+    text-align: left;
+  }
   
   .toolbar {
     .toolbar-left {
@@ -253,29 +266,104 @@ onUnmounted(() => {
     .clear-btn .btn-text { display: none; }
   }
   
-  .trash-item {
+  .trash-list .trash-item {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-start !important;
     gap: 12px;
+    text-align: left;
+    
+    .item-content {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start !important;
+      text-align: left;
+      
+      .item-title { 
+        font-size: 15px;
+        text-align: left !important;
+        width: 100%;
+      }
+      
+      .item-meta {
+        margin-top: 8px;
+        justify-content: flex-start !important;
+        width: 100%;
+      }
+    }
     
     .item-actions {
       margin-left: 0;
       width: 100%;
-      justify-content: flex-end;
+      display: flex;
+      gap: 10px;
+      
+      .el-button {
+        flex: 1;
+        justify-content: center;
+      }
     }
   }
 }
 
 /* 手机适配 */
 @media (max-width: 480px) {
-  .trash-item {
-    padding: 14px;
+  .card { padding: 12px; }
+  
+  .toolbar {
+    .toolbar-left {
+      h3 { font-size: 16px; }
+      .tip { font-size: 12px; }
+    }
+  }
+  
+  .trash-list {
+    margin-top: 12px;
     
-    .item-content .item-title { font-size: 14px; }
-    
+    .trash-item {
+      padding: 12px;
+      margin-bottom: 10px;
+      
+      .item-content {
+        .item-title { font-size: 14px; }
+        
+        .item-meta {
+          .delete-time { font-size: 12px; }
+        }
+      }
+      
+      .item-actions {
+        gap: 8px;
+        
+        .el-button {
+          padding: 8px 0;
+          font-size: 13px;
+        }
+      }
+    }
+  }
+  
+  .pagination {
+    margin-top: 16px;
+  }
+  
+  .trash-list .trash-item .item-actions .el-button {
+    :deep(.el-icon) {
+      margin-right: 4px;
+    }
+  }
+}
+
+/* 超小屏适配 */
+@media (max-width: 360px) {
+  .trash-list .trash-item {
     .item-actions {
-      .action-text { display: none; }
-      .el-button { padding: 8px 12px; }
+      flex-direction: column;
+      gap: 6px;
+      
+      .el-button {
+        width: 100%;
+      }
     }
   }
 }

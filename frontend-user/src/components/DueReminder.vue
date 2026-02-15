@@ -32,7 +32,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { todoApi } from '@/api/todo'
+import { getDueSoon } from '@/api/todo'
 
 const router = useRouter()
 const visible = ref(false)
@@ -42,8 +42,8 @@ let checkInterval = null
 // 检查即将到期的待办
 const checkDueSoon = async () => {
   try {
-    const res = await todoApi.getDueSoon(1)
-    if (res.data.length > 0) {
+    const res = await getDueSoon()
+    if (res.data && res.data.length > 0) {
       dueSoonTodos.value = res.data
       visible.value = true
     }

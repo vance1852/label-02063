@@ -227,6 +227,10 @@ const handleCommand = async (command) => {
 const checkReminder = async () => {
   try {
     await todoStore.fetchDueSoonTodos()
+    // 自动弹出提醒（如果有即将到期的待办且用户未手动关闭）
+    if (dueSoonTodos.value.length > 0 && !showReminder.value) {
+      showReminder.value = true
+    }
   } catch (e) {
     // ignore
   }

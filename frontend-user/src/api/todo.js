@@ -22,6 +22,11 @@ export const permanentDeleteTodo = (id) =>
 
 export const clearTrash = () => request.delete("/todos/trash/clear");
 
+export const restoreAllTrash = () => request.put("/todos/trash/restore-all");
+
 export const getTodoHistory = (id) => request.get(`/todos/${id}/history`);
 
 export const getDueSoonTodos = () => request.get("/todos/due-soon");
+
+// 别名
+export const getDueSoon = getDueSoonTodos;

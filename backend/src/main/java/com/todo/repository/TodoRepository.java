@@ -23,6 +23,9 @@ public interface TodoRepository extends MongoRepository<Todo, String> {
     /** 按用户ID、删除状态和状态分页查询 */
     Page<Todo> findByUserIdAndDeletedAndStatus(String userId, boolean deleted, String status, Pageable pageable);
     
+    /** 按用户ID、删除状态和多个状态分页查询 */
+    Page<Todo> findByUserIdAndDeletedAndStatusIn(String userId, boolean deleted, List<String> statuses, Pageable pageable);
+    
     /** 按用户ID、删除状态和优先级分页查询 */
     Page<Todo> findByUserIdAndDeletedAndPriority(String userId, boolean deleted, String priority, Pageable pageable);
     

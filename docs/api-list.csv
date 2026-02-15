@@ -1,0 +1,30 @@
+方法,路径,说明,请求参数,响应结构,需要认证
+POST,/api/auth/login,用户登录,"username, password, rememberMe","code, message, data: {token, user}",否
+POST,/api/auth/logout,退出登录,无,"code, message",是
+PUT,/api/auth/password,修改密码,"oldPassword, newPassword","code, message",是
+GET,/api/auth/me,获取当前用户信息,无,"code, message, data: {id, username}",是
+GET,/api/todos,获取待办列表,"page, size, status, priority, tagId, sortBy","code, message, data: {records, total, page, size}",是
+GET,/api/todos/{id},获取待办详情,id,"code, message, data: TodoVO",是
+POST,/api/todos,创建待办,"title, description, priority, dueDate, tagIds, repeatType","code, message, data: TodoVO",是
+PUT,/api/todos/{id},更新待办,"id, title, description, priority, dueDate, tagIds, repeatType","code, message, data: TodoVO",是
+PUT,/api/todos/{id}/status,更新待办状态,"id, status","code, message, data: TodoVO",是
+DELETE,/api/todos/{id},删除待办(软删除),id,"code, message",是
+GET,/api/todos/trash,获取回收站列表,"page, size","code, message, data: {records, total}",是
+PUT,/api/todos/{id}/restore,恢复待办,id,"code, message, data: TodoVO",是
+PUT,/api/todos/trash/restore-all,批量恢复回收站,无,"code, message",是
+DELETE,/api/todos/{id}/permanent,彻底删除待办,id,"code, message",是
+DELETE,/api/todos/trash/clear,清空回收站,无,"code, message",是
+GET,/api/todos/{id}/history,获取状态历史,id,"code, message, data: [TodoHistory]",是
+GET,/api/todos/due-soon,获取即将到期待办,无,"code, message, data: [TodoVO]",是
+GET,/api/tags,获取标签列表,无,"code, message, data: [Tag]",是
+POST,/api/tags,创建标签,"name, color","code, message, data: Tag",是
+PUT,/api/tags/{id},更新标签,"id, name, color","code, message, data: Tag",是
+DELETE,/api/tags/{id},删除标签,id,"code, message",是
+GET,/api/summary,获取每日小结列表,"startDate, endDate","code, message, data: [DailySummary]",是
+POST,/api/summary,保存每日小结,"date, content","code, message, data: DailySummary",是
+DELETE,/api/summary/{date},删除每日小结,date,"code, message",是
+GET,/api/data/export,导出数据,"startDate, endDate",文件流(JSON),是
+POST,/api/data/backup,备份数据,无,文件流(JSON),是
+POST,/api/data/restore,恢复备份,file(multipart),"code, message",是
+GET,/api/data/stats/today,获取今日统计,无,"code, message, data: TodayStatsVO",是
+GET,/api/data/stats/trend,获取趋势数据,days,"code, message, data: [TrendVO]",是

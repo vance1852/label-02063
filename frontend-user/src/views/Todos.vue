@@ -19,6 +19,7 @@
         <!-- 筛选器 -->
         <div class="filters" :class="{ show: showFilters }">
           <el-select v-model="filters.status" placeholder="状态" clearable @change="fetchData">
+            <el-option label="未完成" value="INCOMPLETE" />
             <el-option label="未开始" value="NOT_STARTED" />
             <el-option label="进行中" value="IN_PROGRESS" />
             <el-option label="已完成" value="COMPLETED" />
@@ -58,6 +59,7 @@
           @edit="openDialog(todo)"
           @status-change="handleStatusChange"
           @delete="handleDelete"
+          @history="openHistory"
         />
       </template>
       
@@ -164,6 +166,33 @@
         </div>
       </div>
     </el-dialog>
+    
+    <!-- 历史记录弹窗 -->
+    <el-drawer v-model="showHistory" title="状态变更历史" :size="isMobile ? '100%' : '400px'">
+      <div v-if="historyLoading" class="history-loading">
+        <el-icon class="is-loading" :size="24"><Loading /></el-icon>
+      </div>
+      <div v-else-if="historyList.length === 0" class="history-empty">
+        <el-empty description="暂无历史记录" />
+      </div>
+      <el-timeline v-else>
+        <el-timeline-item
+          v-for="(item, index) in historyList"
+          :key="index"
+          :timestamp="formatDateTime(item.changedAt)"
+          placement="top"
+        >
+          <div class="history-item">
+            <span class="history-field">{{ getFieldLabel(item.field) }}</span>
+            <div class="history-change">
+              <el-tag size="small" type="info">{{ getStatusLabel(item.oldValue) }}</el-tag>
+              <span class="arrow">→</span>
+              <el-tag size="small" type="success">{{ getStatusLabel(item.newValue) }}</el-tag>
+            </div>
+          </div>
+        </el-timeline-item>
+      </el-timeline>
+    </el-drawer>
   </div>
 </template>
 
@@ -193,9 +222,13 @@ const newTagName = ref('')
 const newTagColor = ref('#409EFF')
 const addingTag = ref(false)
 const windowWidth = ref(window.innerWidth)
+const showHistory = ref(false)
+const historyList = ref([])
+const historyLoading = ref(false)
+const historyTodoId = ref(null)
 
 const filters = reactive({
-  status: '',
+  status: 'INCOMPLETE',  // 默认显示未完成待办（未开始+进行中）
   priority: '',
   tagId: '',
   sortBy: 'createdAt'
@@ -357,6 +390,38 @@ const handleDeleteTag = async (id) => {
   fetchTags()
 }
 
+// 查看历史记录
+const openHistory = async (todoId) => {
+  historyTodoId.value = todoId
+  showHistory.value = true
+  historyLoading.value = true
+  try {
+    const res = await todoApi.getTodoHistory(todoId)
+    historyList.value = res.data || []
+  } catch (err) {
+    console.error('Fetch history error:', err)
+    historyList.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+const formatDateTime = (dt) => {
+  if (!dt) return ''
+  const d = new Date(dt)
+  return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+const getFieldLabel = (field) => {
+  const labels = { status: '状态', priority: '优先级', title: '标题', description: '描述' }
+  return labels[field] || field
+}
+
+const getStatusLabel = (status) => {
+  const labels = { NOT_STARTED: '未开始', IN_PROGRESS: '进行中', COMPLETED: '已完成', CANCELLED: '已取消', HIGH: '高', MEDIUM: '中', LOW: '低' }
+  return labels[status] || status || '-'
+}
+
 // 快捷键处理
 const handleKeydown = (e) => {
   // Enter 键打开新增弹窗（非输入框状态）
@@ -381,6 +446,15 @@ const handleKeydown = (e) => {
   if (e.ctrlKey && e.key === 'n' && !dialogVisible.value) {
     e.preventDefault()
     openDialog()
+  }
+  
+  // Ctrl+D 删除选中的待办（如果有选中的话，这里删除列表第一个未完成的）
+  if (e.ctrlKey && e.key === 'd' && !dialogVisible.value) {
+    e.preventDefault()
+    const firstTodo = todos.value.find(t => t.status !== 'COMPLETED')
+    if (firstTodo) {
+      handleDelete(firstTodo.id)
+    }
   }
   
   // Esc 关闭弹窗
@@ -625,6 +699,37 @@ onUnmounted(() => {
   
   .todo-list {
     margin-top: 12px;
+  }
+}
+
+/* 历史记录样式 */
+.history-loading {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+  color: #409EFF;
+}
+
+.history-empty {
+  padding: 40px 0;
+}
+
+.history-item {
+  .history-field {
+    font-size: 13px;
+    color: #909399;
+    margin-bottom: 6px;
+    display: block;
+  }
+  
+  .history-change {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    
+    .arrow {
+      color: #909399;
+    }
   }
 }
 </style>
