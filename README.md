@@ -59,6 +59,22 @@ docker-compose logs -f
 docker-compose down
 ```
 
+### 网络问题解决
+
+如果构建时遇到网络超时（npm install 或 maven 下载失败），Dockerfile 已配置国内镜像：
+
+- npm: npmmirror.com（淘宝镜像）
+- maven: maven.aliyun.com（阿里云镜像）
+
+如仍有问题，可尝试：
+
+```bash
+# 清除Docker构建缓存后重试
+docker builder prune -f
+docker-compose build --no-cache
+docker-compose up -d
+```
+
 ### 方式三：本地开发运行
 
 #### 1. 启动 MongoDB

@@ -5,7 +5,10 @@ WORKDIR /app
 
 # 复制package.json并安装依赖
 COPY package*.json ./
-RUN npm install
+
+# 设置npm镜像源（解决国内网络问题）并安装依赖
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install --legacy-peer-deps
 
 # 复制源代码并构建
 COPY . .
