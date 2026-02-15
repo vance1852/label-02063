@@ -1,0 +1,220 @@
+### TODO API 测试用例
+### 使用方法: 在VS Code中安装REST Client插件，然后点击"Send Request"执行请求
+
+@baseUrl = http://localhost:8080/api
+@token = {{login.response.body.data.token}}
+
+### ==================== 认证模块 ====================
+
+### 1. 用户登录
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+### 2. 获取当前用户信息
+GET {{baseUrl}}/auth/current
+Authorization: Bearer {{token}}
+
+### 3. 修改密码 (谨慎执行)
+# PUT {{baseUrl}}/auth/password
+# Authorization: Bearer {{token}}
+# Content-Type: application/json
+# 
+# {
+#   "oldPassword": "admin123",
+#   "newPassword": "newpassword123"
+# }
+
+### 4. 登出
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
+
+### ==================== 标签模块 ====================
+
+### 5. 获取标签列表
+GET {{baseUrl}}/tags
+Authorization: Bearer {{token}}
+
+### 6. 创建标签
+# @name createTag
+POST {{baseUrl}}/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "测试标签",
+  "color": "#FF5722"
+}
+
+### 7. 更新标签
+PUT {{baseUrl}}/tags/{{createTag.response.body.data.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "更新后的标签",
+  "color": "#9C27B0"
+}
+
+### 8. 删除标签
+DELETE {{baseUrl}}/tags/{{createTag.response.body.data.id}}
+Authorization: Bearer {{token}}
+
+### ==================== 待办模块 ====================
+
+### 9. 获取待办列表
+GET {{baseUrl}}/todos?page=0&size=10
+Authorization: Bearer {{token}}
+
+### 10. 获取待办列表 - 按状态筛选
+GET {{baseUrl}}/todos?status=NOT_STARTED&page=0&size=10
+Authorization: Bearer {{token}}
+
+### 11. 获取待办列表 - 按优先级筛选
+GET {{baseUrl}}/todos?priority=HIGH&page=0&size=10
+Authorization: Bearer {{token}}
+
+### 12. 创建待办
+# @name createTodo
+POST {{baseUrl}}/todos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "测试待办事项",
+  "description": "这是一个测试待办的详细描述",
+  "priority": "HIGH",
+  "dueDate": "2026-02-20",
+  "tagIds": [],
+  "repeatType": "NONE"
+}
+
+### 13. 获取待办详情
+GET {{baseUrl}}/todos/{{createTodo.response.body.data.id}}
+Authorization: Bearer {{token}}
+
+### 14. 更新待办
+PUT {{baseUrl}}/todos/{{createTodo.response.body.data.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "更新后的待办事项",
+  "description": "更新后的描述内容",
+  "priority": "MEDIUM",
+  "dueDate": "2026-02-25",
+  "tagIds": [],
+  "repeatType": "NONE"
+}
+
+### 15. 更新待办状态 - 进行中
+PUT {{baseUrl}}/todos/{{createTodo.response.body.data.id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "IN_PROGRESS"
+}
+
+### 16. 更新待办状态 - 已完成
+PUT {{baseUrl}}/todos/{{createTodo.response.body.data.id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "COMPLETED"
+}
+
+### 17. 获取状态历史
+GET {{baseUrl}}/todos/{{createTodo.response.body.data.id}}/history
+Authorization: Bearer {{token}}
+
+### 18. 获取即将到期的待办
+GET {{baseUrl}}/todos/due-soon
+Authorization: Bearer {{token}}
+
+### 19. 删除待办(软删除)
+DELETE {{baseUrl}}/todos/{{createTodo.response.body.data.id}}
+Authorization: Bearer {{token}}
+
+### 20. 获取回收站列表
+GET {{baseUrl}}/todos/trash?page=0&size=10
+Authorization: Bearer {{token}}
+
+### 21. 恢复待办
+PUT {{baseUrl}}/todos/{{createTodo.response.body.data.id}}/restore
+Authorization: Bearer {{token}}
+
+### 22. 彻底删除待办
+DELETE {{baseUrl}}/todos/{{createTodo.response.body.data.id}}/permanent
+Authorization: Bearer {{token}}
+
+### 23. 清空回收站 (谨慎执行)
+# DELETE {{baseUrl}}/todos/trash/clear
+# Authorization: Bearer {{token}}
+
+### ==================== 每日小计模块 ====================
+
+### 24. 获取今日统计
+GET {{baseUrl}}/summaries/today
+Authorization: Bearer {{token}}
+
+### 25. 获取趋势数据 - 周
+GET {{baseUrl}}/summaries/trend?type=week
+Authorization: Bearer {{token}}
+
+### 26. 获取趋势数据 - 月
+GET {{baseUrl}}/summaries/trend?type=month
+Authorization: Bearer {{token}}
+
+### 27. 获取小计列表
+GET {{baseUrl}}/summaries?startDate=2026-02-01&endDate=2026-02-28
+Authorization: Bearer {{token}}
+
+### 28. 保存每日小结
+# @name createSummary
+POST {{baseUrl}}/summaries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "summaryDate": "2026-02-14",
+  "summary": "今天完成了API测试，所有接口运行正常。"
+}
+
+### 29. 更新小结
+PUT {{baseUrl}}/summaries/{{createSummary.response.body.data.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "summary": "更新后的小结内容：今天效率很高！"
+}
+
+### 30. 删除小结
+DELETE {{baseUrl}}/summaries/{{createSummary.response.body.data.id}}
+Authorization: Bearer {{token}}
+
+### ==================== 数据管理模块 ====================
+
+### 31. 导出数据 - Excel格式
+GET {{baseUrl}}/data/export?format=excel&startDate=2026-02-01&endDate=2026-02-28
+Authorization: Bearer {{token}}
+
+### 32. 导出数据 - CSV格式
+GET {{baseUrl}}/data/export?format=csv&startDate=2026-02-01&endDate=2026-02-28
+Authorization: Bearer {{token}}
+
+### 33. 备份数据
+POST {{baseUrl}}/data/backup
+Authorization: Bearer {{token}}
+
+### 34. 恢复数据 (需要上传文件，建议通过前端测试)
+# POST {{baseUrl}}/data/restore
+# Authorization: Bearer {{token}}
+# Content-Type: multipart/form-data

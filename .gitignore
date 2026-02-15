@@ -1,0 +1,55 @@
+# ===== Backend =====
+backend/target/
+backend/*.jar
+backend/*.war
+backend/*.class
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/mvnw
+backend/mvnw.cmd
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# ===== Frontend =====
+frontend-user/node_modules/
+frontend-user/dist/
+frontend-user/.vite/
+frontend-user/*.local
+
+# ===== Common =====
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Backup files
+backups/
+*.bak
+*.backup
+
+# Temp
+tmp/
+temp/
+*.tmp
+
+# Docker
+.docker/
+
+# Coverage
+coverage/
+.nyc_output/
