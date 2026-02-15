@@ -32,6 +32,9 @@ FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
+# 安装curl用于健康检查
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
 # 创建非root用户
 RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 

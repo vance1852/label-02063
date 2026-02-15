@@ -35,7 +35,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/auth/logout",
                         "/api-docs/**",
                         "/swagger-ui/**",
-                        "/swagger-ui.html"
+                        "/swagger-ui.html",
+                        "/actuator/**"
                 );
     }
 }

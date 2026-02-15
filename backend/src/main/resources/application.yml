@@ -42,3 +42,13 @@ app:
     path: ./backups
   trash:
     retention-days: 7
+
+# Actuator配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

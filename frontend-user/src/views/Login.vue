@@ -166,15 +166,28 @@ const rules = {
 }
 
 const handleLogin = async () => {
-  await formRef.value.validate()
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  
   loading.value = true
   
   try {
     const res = await login(form)
+    // 先设置 token
     userStore.setToken(res.data.token, form.rememberMe)
-    await userStore.fetchCurrentUser()
+    // 获取用户信息（失败不影响登录）
+    try {
+      await userStore.fetchCurrentUser()
+    } catch (e) {
+      console.warn('获取用户信息失败', e)
+    }
     ElMessage.success('登录成功')
     router.push('/')
+  } catch (e) {
+    console.error('登录失败', e)
   } finally {
     loading.value = false
   }

@@ -46,7 +46,11 @@ export const useUserStore = defineStore("user", () => {
       const res = await getCurrentUser();
       user.value = res.data;
     } catch (e) {
-      clearToken();
+      // 只有在 401 错误时才清除 token
+      if (e.response?.status === 401) {
+        clearToken();
+      }
+      throw e;
     }
   };
 

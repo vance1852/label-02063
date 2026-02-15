@@ -1,48 +1,65 @@
 #!/bin/bash
 
 echo "========================================"
-echo "  TODO管理系统 - 一键启动脚本"
+echo "  TODO管理系统 - 一键启动"
 echo "========================================"
 echo
 
-echo "[1/3] 检查 Docker 环境..."
-if ! command -v docker &> /dev/null; then
-    echo "[错误] 未检测到 Docker，请先安装 Docker"
+# 检查Docker是否运行
+if ! docker info > /dev/null 2>&1; then
+    echo "[错误] Docker未运行，请先启动Docker"
     exit 1
 fi
 
-if ! command -v docker-compose &> /dev/null && ! docker compose version &> /dev/null; then
-    echo "[错误] 未检测到 Docker Compose，请先安装 Docker Compose"
-    exit 1
-fi
+echo "[1/4] 停止旧容器..."
+docker-compose down 2>/dev/null
 
-echo "[2/3] 启动服务..."
-if command -v docker-compose &> /dev/null; then
-    docker-compose up --build -d
-else
-    docker compose up --build -d
-fi
+echo "[2/4] 清理旧镜像（可选）..."
+# docker-compose down --rmi local 2>/dev/null
+
+echo "[3/4] 构建并启动服务..."
+docker-compose up --build -d
 
 if [ $? -ne 0 ]; then
-    echo "[错误] 服务启动失败，请检查日志"
+    echo "[错误] 启动失败，请检查日志"
+    docker-compose logs
     exit 1
 fi
 
-echo "[3/3] 等待服务就绪..."
-sleep 10
+echo "[4/4] 等待服务就绪..."
+echo
+
+# 等待后端健康检查通过
+count=0
+max=60
+
+while [ $count -lt $max ]; do
+    sleep 2
+    count=$((count + 2))
+    
+    # 检查后端健康状态
+    if curl -s -f http://localhost:8080/actuator/health > /dev/null 2>&1; then
+        echo
+        echo "========================================"
+        echo "  启动成功！"
+        echo "========================================"
+        echo
+        echo "  前端地址: http://localhost:8081"
+        echo "  后端API:  http://localhost:8080"
+        echo "  Swagger:  http://localhost:8080/swagger-ui.html"
+        echo
+        echo "  默认账号: admin / admin123"
+        echo
+        echo "  查看日志: docker-compose logs -f"
+        echo "  停止服务: docker-compose down"
+        echo "========================================"
+        exit 0
+    fi
+    
+    echo "等待服务启动... ${count}/${max}秒"
+done
 
 echo
-echo "========================================"
-echo "  服务启动成功！"
-echo "========================================"
-echo
-echo "  前端地址: http://localhost:8081"
-echo "  后端API:  http://localhost:8080"
-echo "  Swagger:  http://localhost:8080/swagger-ui.html"
-echo
-echo "  默认账号: admin"
-echo "  默认密码: admin123"
-echo
-echo "  查看日志: docker-compose logs -f"
-echo "  停止服务: docker-compose down"
-echo "========================================"
+echo "[警告] 服务启动超时，请检查日志"
+docker-compose logs --tail=50
+exit 1
