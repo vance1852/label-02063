@@ -9,10 +9,9 @@ import { useUserStore } from '@/stores/user'
 const userStore = useUserStore()
 
 onMounted(() => {
-  // 检查本地存储的token
-  const token = localStorage.getItem('token')
+  // 从存储中恢复 token（优先 localStorage，其次 sessionStorage）
+  const token = userStore.initToken()
   if (token) {
-    userStore.setToken(token)
     userStore.fetchCurrentUser()
   }
 })

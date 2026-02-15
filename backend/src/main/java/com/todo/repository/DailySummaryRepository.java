@@ -2,6 +2,7 @@ package com.todo.repository;
 
 import com.todo.entity.DailySummary;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -18,5 +19,9 @@ public interface DailySummaryRepository extends MongoRepository<DailySummary, St
     Optional<DailySummary> findByUserIdAndSummaryDate(String userId, LocalDate summaryDate);
     
     /** 按用户ID和日期范围查询，按日期升序排列 */
+    @Query("{ 'userId': ?0, 'summaryDate': { $gte: ?1, $lte: ?2 } }")
     List<DailySummary> findByUserIdAndSummaryDateBetweenOrderBySummaryDateAsc(String userId, LocalDate startDate, LocalDate endDate);
+    
+    /** 按用户ID查询所有小结 */
+    List<DailySummary> findByUserIdOrderBySummaryDateAsc(String userId);
 }

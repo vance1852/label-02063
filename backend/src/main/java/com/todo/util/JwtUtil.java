@@ -20,14 +20,32 @@ public class JwtUtil {
     @Value("${jwt.expiration}")
     private Long expiration;
     
+    /** 短期有效期：1天 */
+    private static final long SHORT_EXPIRATION = 24 * 60 * 60 * 1000L;
+    
+    /** 长期有效期：7天 */
+    private static final long LONG_EXPIRATION = 7 * 24 * 60 * 60 * 1000L;
+    
     private SecretKey getSigningKey() {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
     }
     
+    /**
+     * 生成Token（默认使用配置的过期时间）
+     */
     public String generateToken(String userId, String username) {
+        return generateToken(userId, username, false);
+    }
+    
+    /**
+     * 生成Token
+     * @param rememberMe 是否记住登录，true则7天有效，false则1天有效
+     */
+    public String generateToken(String userId, String username, boolean rememberMe) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + expiration);
+        long exp = rememberMe ? LONG_EXPIRATION : SHORT_EXPIRATION;
+        Date expiryDate = new Date(now.getTime() + exp);
         
         return Jwts.builder()
                 .subject(userId)

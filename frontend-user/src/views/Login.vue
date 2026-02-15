@@ -171,7 +171,7 @@ const handleLogin = async () => {
   
   try {
     const res = await login(form)
-    userStore.setToken(res.data.token)
+    userStore.setToken(res.data.token, form.rememberMe)
     await userStore.fetchCurrentUser()
     ElMessage.success('登录成功')
     router.push('/')

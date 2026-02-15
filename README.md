@@ -2,6 +2,30 @@
 
 基于 Spring Boot 3 + MongoDB + Vue 3 的全栈待办事项管理系统。
 
+## 功能特性
+
+### 核心功能
+
+- ✅ 待办事项 CRUD（新增、编辑、删除、查询）
+- ✅ 状态管理（未开始/进行中/已完成/已取消）
+- ✅ 状态筛选（默认显示未完成待办）
+- ✅ 每日小计（自动统计 + 手动小结）
+- ✅ 趋势图表（ECharts 可视化）
+
+### 扩展功能
+
+- ✅ 优先级管理（高/中/低）
+- ✅ 截止日期与提醒（登录自动弹出提醒）
+- ✅ 标签分类管理
+- ✅ 重复待办（每日/每周/每月）
+- ✅ 软删除与回收站（支持批量恢复）
+- ✅ 数据导出（Excel/CSV）
+- ✅ 数据备份/恢复（JSON格式）
+- ✅ 本地用户认证（JWT）
+- ✅ 响应式布局（PC/平板/手机）
+- ✅ 快捷键操作（Ctrl+N新增、Ctrl+D删除、Ctrl+S保存）
+- ✅ 历史回溯（查看待办状态修改历史）
+
 ## How to Run
 
 ### 环境要求
@@ -9,9 +33,20 @@
 - JDK 17+
 - Node.js 18+
 - MongoDB 6.0+
-- Docker & Docker Compose (可选)
+- Docker & Docker Compose (推荐)
 
-### 方式一：Docker Compose (推荐)
+### 方式一：一键启动脚本 (推荐)
+
+```bash
+# Windows
+start.bat
+
+# Linux / macOS
+chmod +x start.sh
+./start.sh
+```
+
+### 方式二：Docker Compose
 
 ```bash
 # 一键启动所有服务
@@ -24,7 +59,7 @@ docker-compose logs -f
 docker-compose down
 ```
 
-### 方式二：本地开发运行
+### 方式三：本地开发运行
 
 #### 1. 启动 MongoDB
 
@@ -70,56 +105,96 @@ npm run dev
 - 用户名: `admin`
 - 密码: `admin123`
 
-## 题目内容
+## MongoDB 配置说明
 
-### 项目开发指令：基于Spring Boot+Java+MongoDB的全栈TODO管理系统
+### 默认连接
 
-#### 一、项目背景与核心目标
+```
+mongodb://localhost:27017/todo_db
+```
 
-开发一个本地化部署的全栈TODO管理系统，核心解决个人待办事项管理、每日复盘需求，同时具备易用性、可扩展性，数据持久化存储在本地MongoDB，前后端完整实现并可本地运行。
+### 修改配置
 
-#### 二、技术栈强制要求
+在 `backend/src/main/resources/application.yml` 中调整：
 
-1. 后端：Spring Boot（最新稳定版）、Java（JDK版本与已配置环境兼容，建议17）、Spring Data MongoDB（操作本地MongoDB）、Spring Web（RESTful接口）、Lombok（简化代码）、Validation（参数校验）；
-2. 前端：Vue3 + Vite + Element Plus（组件库）、Axios（请求）、ECharts（数据可视化）、Vue Router（路由）、Pinia（状态管理）；
-3. 数据存储：本地MongoDB（无需远程部署，需提供本地连接配置说明）；
-4. 运行环境：本地单机运行，提供清晰的启动/部署文档。
+```yaml
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/todo_db
+```
 
-#### 三、核心功能
+### 端口冲突处理
 
-##### 基础核心功能
+如果 27017 端口被占用，可以：
 
-1. **待办事项管理模块**
-   - 基础CRUD：新增、编辑、删除、查询待办
-   - 状态管理：未开始/进行中/已完成/已取消
-   - 状态筛选：按状态快速筛选
+1. 修改 `docker-compose.yml` 中的端口映射
+2. 或修改 `application.yml` 中的连接 URI
 
-2. **每日小计模块**
-   - 自动统计：待办总数/已完成数/完成率
-   - 手动小结：每日文字小结
-   - 趋势图表：ECharts可视化
+## 快捷键
 
-##### 扩展功能
+| 快捷键   | 功能     | 页面     |
+| -------- | -------- | -------- |
+| Ctrl + N | 新增待办 | 待办列表 |
+| Ctrl + D | 删除待办 | 待办列表 |
+| Ctrl + S | 保存小结 | 每日小计 |
 
-1. **待办进阶管理**
-   - 优先级管理（高/中/低）
-   - 截止日期与提醒
-   - 标签分类
-   - 重复待办
-   - 软删除与回收站
+## API 接口
 
-2. **数据管理**
-   - 数据导出（Excel/CSV）
-   - 数据备份/恢复
+### 认证接口
 
-3. **用户体验**
-   - 本地用户认证
-   - 响应式布局
-   - 快捷键操作
-   - 历史回溯
-   - 待办提醒
+| 方法 | 路径               | 说明         |
+| ---- | ------------------ | ------------ |
+| POST | /api/auth/login    | 用户登录     |
+| GET  | /api/auth/current  | 获取当前用户 |
+| PUT  | /api/auth/password | 修改密码     |
+| POST | /api/auth/logout   | 登出         |
 
----
+### 待办接口
+
+| 方法   | 路径                         | 说明               |
+| ------ | ---------------------------- | ------------------ |
+| GET    | /api/todos                   | 获取待办列表       |
+| GET    | /api/todos/{id}              | 获取待办详情       |
+| POST   | /api/todos                   | 创建待办           |
+| PUT    | /api/todos/{id}              | 更新待办           |
+| PUT    | /api/todos/{id}/status       | 更新待办状态       |
+| DELETE | /api/todos/{id}              | 删除待办（软删除） |
+| GET    | /api/todos/{id}/history      | 获取待办历史       |
+| GET    | /api/todos/trash             | 获取回收站列表     |
+| PUT    | /api/todos/{id}/restore      | 恢复待办           |
+| PUT    | /api/todos/trash/restore-all | 批量恢复所有       |
+| DELETE | /api/todos/{id}/permanent    | 永久删除           |
+| DELETE | /api/todos/trash/clear       | 清空回收站         |
+| GET    | /api/todos/due-soon          | 获取即将到期待办   |
+
+### 标签接口
+
+| 方法   | 路径           | 说明         |
+| ------ | -------------- | ------------ |
+| GET    | /api/tags      | 获取标签列表 |
+| POST   | /api/tags      | 创建标签     |
+| PUT    | /api/tags/{id} | 更新标签     |
+| DELETE | /api/tags/{id} | 删除标签     |
+
+### 每日小计接口
+
+| 方法   | 路径                 | 说明         |
+| ------ | -------------------- | ------------ |
+| GET    | /api/summaries       | 获取小计列表 |
+| GET    | /api/summaries/today | 获取今日统计 |
+| GET    | /api/summaries/trend | 获取趋势数据 |
+| POST   | /api/summaries       | 保存小结     |
+| PUT    | /api/summaries/{id}  | 更新小结     |
+| DELETE | /api/summaries/{id}  | 删除小结     |
+
+### 数据管理接口
+
+| 方法 | 路径              | 说明                  |
+| ---- | ----------------- | --------------------- |
+| GET  | /api/data/export  | 导出数据（Excel/CSV） |
+| GET  | /api/data/backup  | 备份数据（JSON）      |
+| POST | /api/data/restore | 恢复数据              |
 
 ## 项目结构
 
@@ -146,7 +221,49 @@ todo-system/
 │   │   ├── router/         # 路由配置
 │   │   └── styles/         # 样式文件
 │   └── Dockerfile
-├── docs/                    # 文档
 ├── docker-compose.yml       # Docker编排
 └── README.md
 ```
+
+## 技术栈
+
+### 后端
+
+- Spring Boot 3.2
+- Spring Data MongoDB
+- Spring Web (RESTful)
+- JWT 认证
+- Lombok
+- Validation
+- Swagger/OpenAPI
+
+### 前端
+
+- Vue 3 + Composition API
+- Vite
+- Element Plus
+- Axios
+- ECharts
+- Vue Router
+- Pinia
+- Day.js
+
+### 数据库
+
+- MongoDB 6.0+
+
+## 记住登录说明
+
+"记住登录"功能通过调整 JWT Token 有效期实现：
+
+- 勾选"记住登录"：Token 有效期 7 天，存储在 localStorage
+- 不勾选：Token 有效期 1 天，存储在 sessionStorage（关闭浏览器后失效）
+
+不会保存明文密码，安全可靠。
+
+## 交付物清单
+
+- `docs/api-list.csv` - 接口清单（Excel兼容格式，与后端实现一致）
+- `docs/test-cases.csv` - 功能测试用例（测试步骤与预期结果，Excel兼容格式）
+- `start.bat` / `start.sh` - 一键启动脚本
+- Swagger 在线文档：http://localhost:8080/swagger-ui.html

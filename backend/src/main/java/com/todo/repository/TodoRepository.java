@@ -42,6 +42,10 @@ public interface TodoRepository extends MongoRepository<Todo, String> {
     /** 按用户ID、删除状态和创建时间范围查询 */
     List<Todo> findByUserIdAndDeletedAndCreatedAtBetween(String userId, boolean deleted, LocalDateTime start, LocalDateTime end);
     
+    /** 按用户ID、删除状态和创建时间范围分页查询（用于导出） */
+    @Query("{'userId': ?0, 'deleted': ?1, 'createdAt': {$gte: ?2, $lte: ?3}}")
+    List<Todo> findByUserIdAndDeletedAndCreatedAtBetweenPaged(String userId, boolean deleted, LocalDateTime start, LocalDateTime end, Pageable pageable);
+    
     /** 统计用户指定时间范围内的待办数量 */
     long countByUserIdAndDeletedAndCreatedAtBetween(String userId, boolean deleted, LocalDateTime start, LocalDateTime end);
     

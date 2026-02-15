@@ -14,7 +14,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayOutputStream;
@@ -22,6 +24,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,6 +35,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DataService {
     
+    /** 导出分页大小，避免一次性加载过多数据 */
+    private static final int EXPORT_PAGE_SIZE = 500;
+    
     private final TodoRepository todoRepository;
     private final TagRepository tagRepository;
     private final DailySummaryRepository summaryRepository;
@@ -41,19 +47,15 @@ public class DataService {
             .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     
     /**
-     * 导出待办数据为Excel
+     * 导出待办数据为Excel（分页查询避免内存压力）
      */
     public byte[] exportToExcel(String userId, LocalDate startDate, LocalDate endDate) {
-        LocalDateTime start = startDate.atStartOfDay();
-        LocalDateTime end = endDate.atTime(23, 59, 59);
-        
-        List<Todo> todos = todoRepository.findByUserIdAndDeletedAndCreatedAtBetween(userId, false, start, end);
         List<Tag> tags = tagRepository.findByUserId(userId);
         
         try (Workbook workbook = new XSSFWorkbook()) {
-            // 待办Sheet
+            // 待办Sheet - 分页查询
             Sheet todoSheet = workbook.createSheet("待办事项");
-            createTodoSheet(todoSheet, todos, tags);
+            int todoCount = createTodoSheetPaginated(todoSheet, userId, startDate, endDate, tags);
             
             // 小计Sheet
             Sheet summarySheet = workbook.createSheet("每日小计");
@@ -64,7 +66,7 @@ public class DataService {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             workbook.write(out);
             
-            log.info("导出Excel: userId={}, todos={}, summaries={}", userId, todos.size(), summaries.size());
+            log.info("导出Excel: userId={}, todos={}, summaries={}", userId, todoCount, summaries.size());
             return out.toByteArray();
             
         } catch (IOException e) {
@@ -73,35 +75,66 @@ public class DataService {
     }
     
     /**
-     * 导出待办数据为CSV
+     * 导出待办数据为CSV（分页查询，包含待办和小计）
      */
     public byte[] exportToCsv(String userId, LocalDate startDate, LocalDate endDate) {
-        LocalDateTime start = startDate.atStartOfDay();
-        LocalDateTime end = endDate.atTime(23, 59, 59);
-        
-        List<Todo> todos = todoRepository.findByUserIdAndDeletedAndCreatedAtBetween(userId, false, start, end);
-        
         StringBuilder csv = new StringBuilder();
-        csv.append("ID,标题,描述,状态,优先级,截止日期,创建时间,完成时间\n");
-        
         DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
         DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         
-        for (Todo todo : todos) {
-            csv.append(String.format("\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",
-                    todo.getId(),
-                    escapeCsv(todo.getTitle()),
-                    escapeCsv(todo.getDescription()),
-                    getStatusText(todo.getStatus()),
-                    getPriorityText(todo.getPriority()),
-                    todo.getDueDate() != null ? todo.getDueDate().format(df) : "",
-                    todo.getCreatedAt() != null ? todo.getCreatedAt().format(dtf) : "",
-                    todo.getCompletedAt() != null ? todo.getCompletedAt().format(dtf) : ""
+        // 待办部分 - 分页查询
+        csv.append("=== 待办事项 ===\n");
+        csv.append("ID,标题,描述,状态,优先级,截止日期,创建时间,完成时间\n");
+        
+        LocalDateTime start = startDate.atStartOfDay();
+        LocalDateTime end = endDate.atTime(23, 59, 59);
+        int todoCount = 0;
+        int page = 0;
+        int pageSize = EXPORT_PAGE_SIZE;
+        
+        while (true) {
+            List<Todo> todos = todoRepository.findByUserIdAndDeletedAndCreatedAtBetweenPaged(
+                    userId, false, start, end, PageRequest.of(page, pageSize));
+            
+            if (todos.isEmpty()) break;
+            
+            for (Todo todo : todos) {
+                csv.append(String.format("\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",
+                        todo.getId(),
+                        escapeCsv(todo.getTitle()),
+                        escapeCsv(todo.getDescription()),
+                        getStatusText(todo.getStatus()),
+                        getPriorityText(todo.getPriority()),
+                        todo.getDueDate() != null ? todo.getDueDate().format(df) : "",
+                        todo.getCreatedAt() != null ? todo.getCreatedAt().format(dtf) : "",
+                        todo.getCompletedAt() != null ? todo.getCompletedAt().format(dtf) : ""
+                ));
+                todoCount++;
+            }
+            
+            if (todos.size() < pageSize) break;
+            page++;
+        }
+        
+        // 小计部分
+        csv.append("\n=== 每日小计 ===\n");
+        csv.append("日期,待办总数,已完成数,完成率,小结\n");
+        
+        List<DailySummary> summaries = summaryRepository
+                .findByUserIdAndSummaryDateBetweenOrderBySummaryDateAsc(userId, startDate, endDate);
+        
+        for (DailySummary summary : summaries) {
+            csv.append(String.format("\"%s\",\"%d\",\"%d\",\"%s\",\"%s\"\n",
+                    summary.getSummaryDate().format(df),
+                    summary.getTotalCount() != null ? summary.getTotalCount() : 0,
+                    summary.getCompletedCount() != null ? summary.getCompletedCount() : 0,
+                    summary.getCompletionRate() != null ? summary.getCompletionRate() + "%" : "0%",
+                    escapeCsv(summary.getSummary())
             ));
         }
         
-        log.info("导出CSV: userId={}, todos={}", userId, todos.size());
-        return csv.toString().getBytes();
+        log.info("导出CSV: userId={}, todos={}, summaries={}", userId, todoCount, summaries.size());
+        return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
     
     /**
@@ -190,6 +223,55 @@ public class DataService {
             log.error("恢复数据失败", e);
             throw new BusinessException("备份文件格式不正确，请使用本系统导出的备份文件");
         }
+    }
+    
+    /**
+     * 分页创建待办Sheet（避免一次性加载大量数据）
+     */
+    private int createTodoSheetPaginated(Sheet sheet, String userId, LocalDate startDate, LocalDate endDate, List<Tag> tags) {
+        Row header = sheet.createRow(0);
+        String[] headers = {"ID", "标题", "描述", "状态", "优先级", "截止日期", "创建时间", "完成时间"};
+        for (int i = 0; i < headers.length; i++) {
+            header.createCell(i).setCellValue(headers[i]);
+        }
+        
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        
+        LocalDateTime start = startDate.atStartOfDay();
+        LocalDateTime end = endDate.atTime(23, 59, 59);
+        
+        int rowNum = 1;
+        int page = 0;
+        int pageSize = EXPORT_PAGE_SIZE;
+        
+        while (true) {
+            List<Todo> todos = todoRepository.findByUserIdAndDeletedAndCreatedAtBetweenPaged(
+                    userId, false, start, end, PageRequest.of(page, pageSize));
+            
+            if (todos.isEmpty()) break;
+            
+            for (Todo todo : todos) {
+                Row row = sheet.createRow(rowNum++);
+                row.createCell(0).setCellValue(todo.getId());
+                row.createCell(1).setCellValue(todo.getTitle());
+                row.createCell(2).setCellValue(todo.getDescription() != null ? todo.getDescription() : "");
+                row.createCell(3).setCellValue(getStatusText(todo.getStatus()));
+                row.createCell(4).setCellValue(getPriorityText(todo.getPriority()));
+                row.createCell(5).setCellValue(todo.getDueDate() != null ? todo.getDueDate().format(df) : "");
+                row.createCell(6).setCellValue(todo.getCreatedAt() != null ? todo.getCreatedAt().format(dtf) : "");
+                row.createCell(7).setCellValue(todo.getCompletedAt() != null ? todo.getCompletedAt().format(dtf) : "");
+            }
+            
+            if (todos.size() < pageSize) break;
+            page++;
+        }
+        
+        for (int i = 0; i < headers.length; i++) {
+            sheet.autoSizeColumn(i);
+        }
+        
+        return rowNum - 1; // 返回待办数量
     }
     
     private void createTodoSheet(Sheet sheet, List<Todo> todos, List<Tag> tags) {

@@ -1,30 +1,31 @@
-方法,路径,说明,请求参数,响应结构,需要认证
-POST,/api/auth/login,用户登录,"username, password, rememberMe","code, message, data: {token, user}",否
-POST,/api/auth/logout,退出登录,无,"code, message",是
-PUT,/api/auth/password,修改密码,"oldPassword, newPassword","code, message",是
-GET,/api/auth/me,获取当前用户信息,无,"code, message, data: {id, username}",是
-GET,/api/todos,获取待办列表,"page, size, status, priority, tagId, sortBy","code, message, data: {records, total, page, size}",是
-GET,/api/todos/{id},获取待办详情,id,"code, message, data: TodoVO",是
-POST,/api/todos,创建待办,"title, description, priority, dueDate, tagIds, repeatType","code, message, data: TodoVO",是
-PUT,/api/todos/{id},更新待办,"id, title, description, priority, dueDate, tagIds, repeatType","code, message, data: TodoVO",是
-PUT,/api/todos/{id}/status,更新待办状态,"id, status","code, message, data: TodoVO",是
-DELETE,/api/todos/{id},删除待办(软删除),id,"code, message",是
-GET,/api/todos/trash,获取回收站列表,"page, size","code, message, data: {records, total}",是
-PUT,/api/todos/{id}/restore,恢复待办,id,"code, message, data: TodoVO",是
-PUT,/api/todos/trash/restore-all,批量恢复回收站,无,"code, message",是
-DELETE,/api/todos/{id}/permanent,彻底删除待办,id,"code, message",是
-DELETE,/api/todos/trash/clear,清空回收站,无,"code, message",是
-GET,/api/todos/{id}/history,获取状态历史,id,"code, message, data: [TodoHistory]",是
-GET,/api/todos/due-soon,获取即将到期待办,无,"code, message, data: [TodoVO]",是
-GET,/api/tags,获取标签列表,无,"code, message, data: [Tag]",是
-POST,/api/tags,创建标签,"name, color","code, message, data: Tag",是
-PUT,/api/tags/{id},更新标签,"id, name, color","code, message, data: Tag",是
-DELETE,/api/tags/{id},删除标签,id,"code, message",是
-GET,/api/summary,获取每日小结列表,"startDate, endDate","code, message, data: [DailySummary]",是
-POST,/api/summary,保存每日小结,"date, content","code, message, data: DailySummary",是
-DELETE,/api/summary/{date},删除每日小结,date,"code, message",是
-GET,/api/data/export,导出数据,"startDate, endDate",文件流(JSON),是
-POST,/api/data/backup,备份数据,无,文件流(JSON),是
-POST,/api/data/restore,恢复备份,file(multipart),"code, message",是
-GET,/api/data/stats/today,获取今日统计,无,"code, message, data: TodayStatsVO",是
-GET,/api/data/stats/trend,获取趋势数据,days,"code, message, data: [TrendVO]",是
+模块,方法,路径,说明,请求参数,响应结构,需要认证
+认证,POST,/api/auth/login,用户登录,"{username, password, rememberMe}","{code, message, data: {token, username, userId}}",否
+认证,GET,/api/auth/current,获取当前用户,,"{code, message, data: {id, username}}",是
+认证,PUT,/api/auth/password,修改密码,"{oldPassword, newPassword}","{code, message, data: null}",是
+认证,POST,/api/auth/logout,登出,,"{code, message, data: null}",是
+待办,GET,/api/todos,获取待办列表,"page, size, status, priority, tagId, sortBy","{code, message, data: PageResult<TodoVO>}",是
+待办,GET,/api/todos/{id},获取待办详情,,"{code, message, data: TodoVO}",是
+待办,POST,/api/todos,创建待办,"{title, description, priority, dueDate, tagIds, repeatType}","{code, message, data: TodoVO}",是
+待办,PUT,/api/todos/{id},更新待办,"{title, description, status, priority, dueDate, tagIds}","{code, message, data: TodoVO}",是
+待办,PUT,/api/todos/{id}/status,更新待办状态,"{status}","{code, message, data: TodoVO}",是
+待办,DELETE,/api/todos/{id},删除待办（软删除）,,"{code, message, data: null}",是
+待办,GET,/api/todos/{id}/history,获取待办历史,,"{code, message, data: [TodoHistory]}",是
+待办,GET,/api/todos/trash,获取回收站列表,"page, size","{code, message, data: PageResult<TodoVO>}",是
+待办,PUT,/api/todos/{id}/restore,恢复待办,,"{code, message, data: TodoVO}",是
+待办,PUT,/api/todos/trash/restore-all,批量恢复所有,,"{code, message, data: null}",是
+待办,DELETE,/api/todos/{id}/permanent,永久删除,,"{code, message, data: null}",是
+待办,DELETE,/api/todos/trash/clear,清空回收站,,"{code, message, data: null}",是
+待办,GET,/api/todos/due-soon,获取即将到期待办,,"{code, message, data: [TodoVO]}",是
+标签,GET,/api/tags,获取标签列表,,"{code, message, data: [Tag]}",是
+标签,POST,/api/tags,创建标签,"{name, color}","{code, message, data: Tag}",是
+标签,PUT,/api/tags/{id},更新标签,"{name, color}","{code, message, data: Tag}",是
+标签,DELETE,/api/tags/{id},删除标签,,"{code, message, data: null}",是
+每日小计,GET,/api/summaries,获取小计列表,"startDate, endDate","{code, message, data: [DailySummary]}",是
+每日小计,GET,/api/summaries/today,获取今日统计,,"{code, message, data: TodayStatsVO}",是
+每日小计,GET,/api/summaries/trend,获取趋势数据,type (week/month),"{code, message, data: TrendVO}",是
+每日小计,POST,/api/summaries,保存小结,"{summaryDate, summary}","{code, message, data: DailySummary}",是
+每日小计,PUT,/api/summaries/{id},更新小结,"{summary}","{code, message, data: DailySummary}",是
+每日小计,DELETE,/api/summaries/{id},删除小结,,"{code, message, data: null}",是
+数据管理,GET,/api/data/export,导出数据,"format (excel/csv), startDate, endDate",文件流,是
+数据管理,GET,/api/data/backup,备份数据,,JSON文件流,是
+数据管理,POST,/api/data/restore,恢复数据,JSON文件,"{code, message, data: null}",是

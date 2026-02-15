@@ -6,15 +6,39 @@ export const useUserStore = defineStore("user", () => {
   const token = ref("");
   const user = ref(null);
 
-  const setToken = (t) => {
+  /**
+   * 设置 token
+   * @param t token 字符串
+   * @param rememberMe 是否记住登录，true 存 localStorage，false 存 sessionStorage
+   */
+  const setToken = (t, rememberMe = true) => {
     token.value = t;
-    localStorage.setItem("token", t);
+    if (rememberMe) {
+      localStorage.setItem("token", t);
+      sessionStorage.removeItem("token");
+    } else {
+      sessionStorage.setItem("token", t);
+      localStorage.removeItem("token");
+    }
   };
 
   const clearToken = () => {
     token.value = "";
     user.value = null;
     localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+  };
+
+  /**
+   * 初始化 token（从存储中恢复）
+   */
+  const initToken = () => {
+    const savedToken =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (savedToken) {
+      token.value = savedToken;
+    }
+    return savedToken;
   };
 
   const fetchCurrentUser = async () => {
@@ -31,6 +55,7 @@ export const useUserStore = defineStore("user", () => {
     user,
     setToken,
     clearToken,
+    initToken,
     fetchCurrentUser,
   };
 });

@@ -10,7 +10,9 @@ const request = axios.create({
 // 请求拦截器
 request.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    // 优先从 localStorage 获取，其次从 sessionStorage 获取
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -47,6 +49,7 @@ request.interceptors.response.use(
       const { status, data } = error.response;
       if (status === 401) {
         localStorage.removeItem("token");
+        sessionStorage.removeItem("token");
         router.push("/login");
         ElMessage.error("登录已过期，请重新登录");
       } else {

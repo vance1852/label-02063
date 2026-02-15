@@ -36,8 +36,10 @@ public class AuthService {
             throw new BusinessException("用户名或密码错误");
         }
         
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
-        log.info("用户登录成功: {}", user.getUsername());
+        // 根据 rememberMe 生成不同有效期的 token
+        boolean rememberMe = request.getRememberMe() != null && request.getRememberMe();
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), rememberMe);
+        log.info("用户登录成功: {}, 记住登录: {}", user.getUsername(), rememberMe);
         
         return new LoginResponse(token, user.getUsername(), user.getId());
     }

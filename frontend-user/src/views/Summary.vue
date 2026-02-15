@@ -38,7 +38,7 @@
       </div>
       
       <template v-else-if="summaries.length">
-        <div v-for="summary in summaries" :key="summary.id" class="summary-item">
+        <div v-for="summary in summaries" :key="summary.id || summary.summaryDate" class="summary-item">
           <div class="summary-date">
             <div class="date-day">{{ formatDay(summary.summaryDate) }}</div>
             <div class="date-month">{{ formatMonth(summary.summaryDate) }}</div>
@@ -60,10 +60,10 @@
           </div>
           
           <div class="summary-content">
-            <div v-if="editingId === summary.id" class="edit-form">
+            <div v-if="editingDate === summary.summaryDate" class="edit-form">
               <el-input v-model="editContent" type="textarea" :rows="3" placeholder="输入今日小结..." maxlength="500" />
               <div class="edit-actions">
-                <el-button size="small" @click="editingId = null">取消</el-button>
+                <el-button size="small" @click="editingDate = null">取消</el-button>
                 <el-button type="primary" size="small" @click="handleSave(summary)" :loading="saving">保存</el-button>
               </div>
             </div>
@@ -95,7 +95,7 @@ import { getSummaries, getTrend, saveSummary, updateSummary } from '@/api/summar
 const summaries = ref([])
 const loading = ref(false)
 const saving = ref(false)
-const editingId = ref(null)
+const editingDate = ref(null)
 const editContent = ref('')
 const trendType = ref('week')
 const chartRef = ref()
@@ -168,7 +168,7 @@ const renderChart = (data) => {
 }
 
 const startEdit = (summary) => {
-  editingId.value = summary.id
+  editingDate.value = summary.summaryDate
   editContent.value = summary.summary || ''
 }
 
@@ -181,7 +181,7 @@ const handleSave = async (summary) => {
       await saveSummary({ summaryDate: summary.summaryDate, summary: editContent.value })
     }
     ElMessage.success('保存成功')
-    editingId.value = null
+    editingDate.value = null
     fetchSummaries()
   } finally {
     saving.value = false
@@ -198,8 +198,8 @@ const handleKeydown = (e) => {
   // Ctrl+S 保存小结
   if (e.ctrlKey && e.key === 's') {
     e.preventDefault()
-    if (editingId.value) {
-      const summary = summaries.value.find(s => s.id === editingId.value)
+    if (editingDate.value) {
+      const summary = summaries.value.find(s => s.summaryDate === editingDate.value)
       if (summary) handleSave(summary)
     }
   }

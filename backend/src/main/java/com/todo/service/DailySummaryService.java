@@ -160,9 +160,21 @@ public class DailySummaryService {
             throw new BusinessException("查询范围不能超过31天");
         }
         
-        // 获取已保存的小结
-        List<DailySummary> existingSummaries = summaryRepository
-                .findByUserIdAndSummaryDateBetweenOrderBySummaryDateAsc(userId, startDate, endDate);
+        // 获取用户所有已保存的小结，然后在内存中过滤
+        List<DailySummary> allSummaries = summaryRepository.findByUserIdOrderBySummaryDateAsc(userId);
+        List<DailySummary> existingSummaries = allSummaries.stream()
+                .filter(s -> s.getSummaryDate() != null 
+                        && !s.getSummaryDate().isBefore(startDate) 
+                        && !s.getSummaryDate().isAfter(endDate))
+                .collect(Collectors.toList());
+        
+        // 调试日志
+        log.debug("查询小结: userId={}, startDate={}, endDate={}, 总数={}, 过滤后={}", 
+                userId, startDate, endDate, allSummaries.size(), existingSummaries.size());
+        for (DailySummary s : existingSummaries) {
+            log.debug("已保存小结: date={}, summary={}, id={}", 
+                    s.getSummaryDate(), s.getSummary(), s.getId());
+        }
         
         List<DailySummary> result = new ArrayList<>();
         
@@ -181,9 +193,11 @@ public class DailySummaryService {
             
             // 查找已保存的小结
             DailySummary existing = existingSummaries.stream()
-                    .filter(s -> s.getSummaryDate().equals(date))
+                    .filter(s -> s.getSummaryDate() != null && s.getSummaryDate().equals(date))
                     .findFirst()
                     .orElse(null);
+            
+            log.debug("日期 {} 匹配结果: existing={}, total={}", date, existing != null ? existing.getId() : "null", total);
             
             // 只返回有小结内容或有待办数据的记录
             if ((existing != null && existing.getSummary() != null && !existing.getSummary().isEmpty()) || total > 0) {
@@ -191,6 +205,7 @@ public class DailySummaryService {
                 if (existing != null) {
                     // 使用已保存的小结，保留所有字段
                     summary = existing;
+                    log.debug("使用已保存小结: date={}, summary={}", date, summary.getSummary());
                 } else {
                     // 创建新的小结对象
                     summary = new DailySummary();
