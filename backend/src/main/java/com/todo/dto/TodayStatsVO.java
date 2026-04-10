@@ -12,4 +12,6 @@ public class TodayStatsVO {
     private Double completionRate;
     private List<TodoVO> topTodos;
     private String summary;
+    private Integer pomodoroCount;
+    private Integer totalFocusMinutes;
 }

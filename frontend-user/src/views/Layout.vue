@@ -21,6 +21,10 @@
           <el-icon><List /></el-icon>
           <span>待办事项</span>
         </el-menu-item>
+        <el-menu-item index="/pomodoro">
+          <el-icon><Clock /></el-icon>
+          <span>番茄钟</span>
+        </el-menu-item>
         <el-menu-item index="/summary">
           <el-icon><DataAnalysis /></el-icon>
           <span>每日小计</span>
@@ -61,6 +65,10 @@
         <el-menu-item index="/todos">
           <el-icon><List /></el-icon>
           <span>待办事项</span>
+        </el-menu-item>
+        <el-menu-item index="/pomodoro">
+          <el-icon><Clock /></el-icon>
+          <span>番茄钟</span>
         </el-menu-item>
         <el-menu-item index="/summary">
           <el-icon><DataAnalysis /></el-icon>
@@ -134,6 +142,10 @@
         <el-icon :size="20"><List /></el-icon>
         <span>待办</span>
       </router-link>
+      <router-link to="/pomodoro" class="nav-item" :class="{ active: route.path === '/pomodoro' }">
+        <el-icon :size="20"><Clock /></el-icon>
+        <span>番茄</span>
+      </router-link>
       <router-link to="/summary" class="nav-item" :class="{ active: route.path === '/summary' }">
         <el-icon :size="20"><DataAnalysis /></el-icon>
         <span>小计</span>
@@ -197,7 +209,7 @@ const isCollapsed = computed(() => isTablet.value || isCollapse.value)
 const actualSidebarWidth = computed(() => isCollapsed.value ? '64px' : '220px')
 
 const currentPageTitle = computed(() => {
-  const titles = { '/': '首页', '/todos': '待办事项', '/summary': '每日小计', '/trash': '回收站', '/data': '数据管理', '/settings': '设置' }
+  const titles = { '/': '首页', '/todos': '待办事项', '/pomodoro': '番茄钟', '/summary': '每日小计', '/trash': '回收站', '/data': '数据管理', '/settings': '设置' }
   return titles[route.path] || ''
 })
 
