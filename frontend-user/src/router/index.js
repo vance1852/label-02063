@@ -19,6 +19,11 @@ const routes = [
         component: () => import("@/views/Home.vue"),
       },
       {
+        path: "pomodoro",
+        name: "Pomodoro",
+        component: () => import("@/views/Pomodoro.vue"),
+      },
+      {
         path: "todos",
         name: "Todos",
         component: () => import("@/views/Todos.vue"),

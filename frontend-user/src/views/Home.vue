@@ -41,6 +41,26 @@
           <div class="stat-label">完成率</div>
         </div>
       </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+          <el-icon :size="24"><VideoPlay /></el-icon>
+        </div>
+        <div class="stat-info">
+          <div class="stat-value">{{ pomodoroStats.pomodoroCount || 0 }}</div>
+          <div class="stat-label">番茄钟</div>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+          <el-icon :size="24"><StarOn /></el-icon>
+        </div>
+        <div class="stat-info">
+          <div class="stat-value">{{ pomodoroStats.totalFocusMinutes || 0 }}</div>
+          <div class="stat-label">专注分钟</div>
+        </div>
+      </div>
     </div>
     
     <div class="content-row">
@@ -122,8 +142,10 @@ import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import { getTodayStats, getTrend, saveSummary } from '@/api/summary'
 import { createTodo } from '@/api/todo'
+import { getPomodoroTodayStats } from '@/api/pomodoro'
 
 const stats = ref({})
+const pomodoroStats = ref({})
 const quickTitle = ref('')
 const summary = ref('')
 const adding = ref(false)
@@ -136,6 +158,15 @@ const fetchStats = async () => {
   const res = await getTodayStats()
   stats.value = res.data
   summary.value = res.data.summary || ''
+}
+
+const fetchPomodoroStats = async () => {
+  try {
+    const res = await getPomodoroTodayStats()
+    pomodoroStats.value = res.data || {}
+  } catch (e) {
+    console.error('Failed to fetch pomodoro stats:', e)
+  }
 }
 
 const fetchTrend = async () => {
@@ -213,6 +244,7 @@ const handleKeydown = (e) => {
 
 onMounted(async () => {
   await fetchStats()
+  await fetchPomodoroStats()
   await nextTick()
   await fetchTrend()
   window.addEventListener('resize', handleResize)
@@ -364,6 +396,10 @@ onUnmounted(() => {
 
 /* 平板适配 */
 @media (max-width: 1200px) {
+  .stats-row { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 992px) {
   .stats-row { grid-template-columns: repeat(2, 1fr); }
 }
 
