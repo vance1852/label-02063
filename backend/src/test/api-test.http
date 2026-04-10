@@ -218,3 +218,76 @@ Authorization: Bearer {{token}}
 # POST {{baseUrl}}/data/restore
 # Authorization: Bearer {{token}}
 # Content-Type: multipart/form-data
+
+### ==================== 番茄钟模块 ====================
+
+### 35. 获取用户设置
+GET {{baseUrl}}/settings
+Authorization: Bearer {{token}}
+
+### 36. 更新用户设置
+PUT {{baseUrl}}/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pomodoroWorkDuration": 25,
+  "pomodoroBreakDuration": 5
+}
+
+### 37. 启动番茄钟 - 关联待办
+# @name startPomodoro
+POST {{baseUrl}}/pomodoros
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "todoId": "{{createTodo.response.body.data.id}}",
+  "plannedDuration": 25,
+  "type": "WORK"
+}
+
+### 38. 启动番茄钟 - 自由番茄钟
+# @name startFreePomodoro
+POST {{baseUrl}}/pomodoros
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plannedDuration": 25,
+  "type": "WORK",
+  "name": "自由专注"
+}
+
+### 39. 获取正在运行的番茄钟
+GET {{baseUrl}}/pomodoros/running
+Authorization: Bearer {{token}}
+
+### 40. 完成番茄钟
+PUT {{baseUrl}}/pomodoros/{{startPomodoro.response.body.data.id}}/complete
+Authorization: Bearer {{token}}
+
+### 41. 中断番茄钟
+PUT {{baseUrl}}/pomodoros/{{startFreePomodoro.response.body.data.id}}/interrupt
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "有紧急事务需要处理"
+}
+
+### 42. 获取番茄钟历史记录
+GET {{baseUrl}}/pomodoros?page=0&size=20
+Authorization: Bearer {{token}}
+
+### 43. 获取番茄钟历史记录 - 按日期筛选
+GET {{baseUrl}}/pomodoros?startDate=2026-01-01&endDate=2026-12-31&page=0&size=20
+Authorization: Bearer {{token}}
+
+### 44. 获取番茄钟统计
+GET {{baseUrl}}/pomodoros/stats
+Authorization: Bearer {{token}}
+
+### 45. 获取今日番茄钟统计
+GET {{baseUrl}}/pomodoros/stats/today
+Authorization: Bearer {{token}}

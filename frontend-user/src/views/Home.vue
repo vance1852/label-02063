@@ -11,7 +11,7 @@
           <div class="stat-label">今日待办</div>
         </div>
       </div>
-      
+
       <div class="stat-card">
         <div class="stat-icon" style="background: linear-gradient(135deg, #67C23A, #85ce61);">
           <el-icon :size="24"><Check /></el-icon>
@@ -21,24 +21,24 @@
           <div class="stat-label">已完成</div>
         </div>
       </div>
-      
+
       <div class="stat-card">
         <div class="stat-icon" style="background: linear-gradient(135deg, #E6A23C, #f0c78a);">
-          <el-icon :size="24"><Loading /></el-icon>
+          <el-icon :size="24"><Timer /></el-icon>
         </div>
         <div class="stat-info">
-          <div class="stat-value">{{ stats.inProgressCount || 0 }}</div>
-          <div class="stat-label">进行中</div>
+          <div class="stat-value">{{ pomodoroStats.todayCount || 0 }}</div>
+          <div class="stat-label">番茄钟</div>
         </div>
       </div>
-      
+
       <div class="stat-card">
         <div class="stat-icon" style="background: linear-gradient(135deg, #909399, #b4b4b4);">
           <el-icon :size="24"><Clock /></el-icon>
         </div>
         <div class="stat-info">
-          <div class="stat-value">{{ (stats.completionRate || 0).toFixed(0) }}%</div>
-          <div class="stat-label">完成率</div>
+          <div class="stat-value">{{ formatShortDuration(pomodoroStats.todayTotalMinutes || 0) }}</div>
+          <div class="stat-label">专注时长</div>
         </div>
       </div>
     </div>
@@ -117,13 +117,15 @@
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus, Loading } from '@element-plus/icons-vue'
+import { Plus, Timer } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import { getTodayStats, getTrend, saveSummary } from '@/api/summary'
 import { createTodo } from '@/api/todo'
+import { getTodayPomodoroStats } from '@/api/pomodoro'
 
 const stats = ref({})
+const pomodoroStats = ref({})
 const quickTitle = ref('')
 const summary = ref('')
 const adding = ref(false)
@@ -136,6 +138,15 @@ const fetchStats = async () => {
   const res = await getTodayStats()
   stats.value = res.data
   summary.value = res.data.summary || ''
+}
+
+const fetchPomodoroStats = async () => {
+  try {
+    const res = await getTodayPomodoroStats()
+    pomodoroStats.value = res.data
+  } catch (e) {
+    console.error('加载番茄钟统计失败:', e)
+  }
 }
 
 const fetchTrend = async () => {
@@ -200,6 +211,15 @@ const calculateDuration = (start, end) => {
   return `${hours}小时${mins}分钟`
 }
 
+const formatShortDuration = (minutes) => {
+  if (minutes < 60) {
+    return `${minutes}分钟`
+  }
+  const hours = Math.floor(minutes / 60)
+  const mins = minutes % 60
+  return mins > 0 ? `${hours}小时${mins}分` : `${hours}小时`
+}
+
 const handleResize = () => chart?.resize()
 
 // 快捷键处理
@@ -213,6 +233,7 @@ const handleKeydown = (e) => {
 
 onMounted(async () => {
   await fetchStats()
+  await fetchPomodoroStats()
   await nextTick()
   await fetchTrend()
   window.addEventListener('resize', handleResize)

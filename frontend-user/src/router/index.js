@@ -24,6 +24,16 @@ const routes = [
         component: () => import("@/views/Todos.vue"),
       },
       {
+        path: "pomodoro",
+        name: "Pomodoro",
+        component: () => import("@/views/Pomodoro.vue"),
+      },
+      {
+        path: "pomodoro-history",
+        name: "PomodoroHistory",
+        component: () => import("@/views/PomodoroHistory.vue"),
+      },
+      {
         path: "summary",
         name: "Summary",
         component: () => import("@/views/Summary.vue"),
