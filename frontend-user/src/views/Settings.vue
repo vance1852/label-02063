@@ -7,9 +7,9 @@
         <div class="setting-label">当前用户</div>
         <div class="setting-value">{{ userStore.user?.username }}</div>
       </div>
-      
+
       <el-divider />
-      
+
       <h4>修改密码</h4>
       <el-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules" :label-position="isMobile ? 'top' : 'right'" label-width="100px" class="password-form">
         <el-form-item label="旧密码" prop="oldPassword">
@@ -24,6 +24,26 @@
         <el-form-item>
           <el-button type="primary" @click="handleChangePassword" :loading="changingPassword">
             修改密码
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <!-- 番茄钟设置 -->
+    <div class="card">
+      <h3>番茄钟设置</h3>
+      <el-form ref="pomodoroFormRef" :model="pomodoroSettings" :rules="pomodoroRules" :label-position="isMobile ? 'top' : 'right'" label-width="120px" class="pomodoro-form">
+        <el-form-item label="工作时长" prop="pomodoroWorkDuration">
+          <el-slider v-model="pomodoroSettings.pomodoroWorkDuration" :min="1" :max="60" show-stops :marks="{15: '15', 25: '25', 45: '45'}"></el-slider>
+          <div class="duration-display">{{ pomodoroSettings.pomodoroWorkDuration }} 分钟</div>
+        </el-form-item>
+        <el-form-item label="休息时长" prop="pomodoroBreakDuration">
+          <el-slider v-model="pomodoroSettings.pomodoroBreakDuration" :min="1" :max="30" show-stops :marks="{5: '5', 10: '10', 15: '15'}"></el-slider>
+          <div class="duration-display">{{ pomodoroSettings.pomodoroBreakDuration }} 分钟</div>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSavePomodoroSettings" :loading="savingPomodoroSettings">
+            保存设置
           </el-button>
         </el-form-item>
       </el-form>
@@ -131,6 +151,7 @@ import dayjs from 'dayjs'
 import { useUserStore } from '@/stores/user'
 import { changePassword } from '@/api/auth'
 import * as dataApi from '@/api/data'
+import { getUserSettings, updateUserSettings } from '@/api/settings'
 
 const userStore = useUserStore()
 const passwordFormRef = ref()
@@ -171,12 +192,31 @@ const exporting = ref(false)
 const backing = ref(false)
 const restoring = ref(false)
 const restoreFile = ref(null)
+const savingPomodoroSettings = ref(false)
 
 const exportDateRange = ref([
   dayjs().subtract(30, 'day').format('YYYY-MM-DD'),
   dayjs().format('YYYY-MM-DD')
 ])
 const exportFormat = ref('excel')
+
+// 番茄钟设置
+const pomodoroFormRef = ref()
+const pomodoroSettings = reactive({
+  pomodoroWorkDuration: 25,
+  pomodoroBreakDuration: 5
+})
+
+const pomodoroRules = {
+  pomodoroWorkDuration: [
+    { required: true, message: '请输入工作时长', trigger: 'change' },
+    { type: 'number', min: 1, max: 120, message: '工作时长范围为1-120分钟', trigger: 'change' }
+  ],
+  pomodoroBreakDuration: [
+    { required: true, message: '请输入休息时长', trigger: 'change' },
+    { type: 'number', min: 1, max: 60, message: '休息时长范围为1-60分钟', trigger: 'change' }
+  ]
+}
 
 const handleResize = () => { windowWidth.value = window.innerWidth }
 
@@ -256,7 +296,7 @@ const handleRestore = async () => {
     ElMessage.warning('请选择备份文件')
     return
   }
-  
+
   restoring.value = true
   try {
     await dataApi.restore(restoreFile.value)
@@ -268,8 +308,36 @@ const handleRestore = async () => {
   }
 }
 
+// 加载用户设置
+const loadSettings = async () => {
+  try {
+    const res = await getUserSettings()
+    pomodoroSettings.pomodoroWorkDuration = res.data.pomodoroWorkDuration || 25
+    pomodoroSettings.pomodoroBreakDuration = res.data.pomodoroBreakDuration || 5
+  } catch (e) {
+    console.error('加载设置失败:', e)
+  }
+}
+
+// 保存番茄钟设置
+const handleSavePomodoroSettings = async () => {
+  await pomodoroFormRef.value.validate()
+  savingPomodoroSettings.value = true
+
+  try {
+    await updateUserSettings({
+      pomodoroWorkDuration: pomodoroSettings.pomodoroWorkDuration,
+      pomodoroBreakDuration: pomodoroSettings.pomodoroBreakDuration
+    })
+    ElMessage.success('设置保存成功')
+  } finally {
+    savingPomodoroSettings.value = false
+  }
+}
+
 onMounted(() => {
   window.addEventListener('resize', handleResize)
+  loadSettings()
 })
 
 onUnmounted(() => {
@@ -323,6 +391,23 @@ onUnmounted(() => {
 
 .password-form {
   max-width: 400px;
+}
+
+.pomodoro-form {
+  max-width: 500px;
+
+  .duration-display {
+    text-align: center;
+    color: #409eff;
+    font-weight: 600;
+    font-size: 16px;
+    margin-top: 8px;
+  }
+
+  :deep(.el-slider__marks-text) {
+    font-size: 12px;
+    color: #909399;
+  }
 }
 
 .data-section {
