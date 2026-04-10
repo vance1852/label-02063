@@ -30,3 +30,4 @@ export const getDueSoonTodos = () => request.get("/todos/due-soon");
 
 // 别名
 export const getDueSoon = getDueSoonTodos;
+export const getMyTodos = getTodos;

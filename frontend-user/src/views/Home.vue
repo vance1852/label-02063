@@ -24,11 +24,11 @@
       
       <div class="stat-card">
         <div class="stat-icon" style="background: linear-gradient(135deg, #E6A23C, #f0c78a);">
-          <el-icon :size="24"><Loading /></el-icon>
+          <el-icon :size="24"><VideoPlay /></el-icon>
         </div>
         <div class="stat-info">
-          <div class="stat-value">{{ stats.inProgressCount || 0 }}</div>
-          <div class="stat-label">进行中</div>
+          <div class="stat-value">{{ pomodoroStats.completedCount || 0 }}</div>
+          <div class="stat-label">番茄钟完成</div>
         </div>
       </div>
       
@@ -37,8 +37,8 @@
           <el-icon :size="24"><Clock /></el-icon>
         </div>
         <div class="stat-info">
-          <div class="stat-value">{{ (stats.completionRate || 0).toFixed(0) }}%</div>
-          <div class="stat-label">完成率</div>
+          <div class="stat-value">{{ pomodoroStats.totalFocusMinutes || 0 }}分</div>
+          <div class="stat-label">专注时长</div>
         </div>
       </div>
     </div>
@@ -117,13 +117,15 @@
 <script setup>
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus, Loading } from '@element-plus/icons-vue'
+import { Plus, Clock, VideoPlay } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import { getTodayStats, getTrend, saveSummary } from '@/api/summary'
 import { createTodo } from '@/api/todo'
+import { getTodayStats as getPomodoroStats } from '@/api/pomodoro'
 
 const stats = ref({})
+const pomodoroStats = ref({})
 const quickTitle = ref('')
 const summary = ref('')
 const adding = ref(false)
@@ -136,6 +138,15 @@ const fetchStats = async () => {
   const res = await getTodayStats()
   stats.value = res.data
   summary.value = res.data.summary || ''
+}
+
+const fetchPomodoroStats = async () => {
+  try {
+    const res = await getPomodoroStats()
+    pomodoroStats.value = res.data
+  } catch (e) {
+    console.error('Failed to fetch pomodoro stats:', e)
+  }
 }
 
 const fetchTrend = async () => {
@@ -213,6 +224,7 @@ const handleKeydown = (e) => {
 
 onMounted(async () => {
   await fetchStats()
+  await fetchPomodoroStats()
   await nextTick()
   await fetchTrend()
   window.addEventListener('resize', handleResize)
